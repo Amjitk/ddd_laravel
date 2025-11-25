@@ -1,0 +1,454 @@
+openapi: 3.0.3
+info:
+  title: User Management API
+  description: |
+    A RESTful API for managing users built with Laravel using Domain-Driven Design (DDD) architecture.
+
+    ## Architecture
+    - **Application Layer**: Controllers, Requests
+    - **Boundary Layer**: Commands, Handlers, Presenters
+    - **Domain Layer**: Pure Entities, Repository Interfaces
+    - **Infrastructure Layer**: Eloquent Models, Repository Implementations
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+
+servers:
+  - url: http://localhost:8000/api
+    description: Local development server
+  - url: https://api.example.com/api
+    description: Production server
+
+tags:
+  - name: Users
+    description: User management operations
+
+paths:
+  /users:
+    get:
+      tags:
+        - Users
+      summary: List all users
+      description: Retrieve a list of all users in the system
+      operationId: getAllUsers
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+              example:
+                - id: 1
+                  name: John Doe
+                  email: john@example.com
+                  created_at: '2025-11-25T05:00:00+00:00'
+                  updated_at: '2025-11-25T05:00:00+00:00'
+                - id: 2
+                  name: Jane Smith
+                  email: jane@example.com
+                  created_at: '2025-11-25T05:10:00+00:00'
+                  updated_at: '2025-11-25T05:10:00+00:00'
+
+    post:
+      tags:
+        - Users
+      summary: Create a new user
+      description: Create a new user with the provided information
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            example:
+              name: John Doe
+              email: john@example.com
+              password: password123
+              address:
+                street: 123 Main St
+                city: Anytown
+                state: CA
+                postal_code: "12345"
+                country: USA
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: John Doe
+                email: john@example.com
+                created_at: '2025-11-25T05:00:00+00:00'
+                updated_at: '2025-11-25T05:00:00+00:00'
+                address:
+                  street: 123 Main St
+                  city: Anytown
+                  state: CA
+                  postal_code: "12345"
+                  country: USA
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: The given data was invalid.
+                errors:
+                  email:
+                    - The email has already been taken.
+
+  /users/{id}:
+    get:
+      tags:
+        - Users
+      summary: Get a specific user
+      description: Retrieve details of a specific user by ID
+      operationId: getUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: John Doe
+                email: john@example.com
+                created_at: '2025-11-25T05:00:00+00:00'
+                updated_at: '2025-11-25T05:00:00+00:00'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: User not found
+
+    put:
+      tags:
+        - Users
+      summary: Update a user
+      description: Update an existing user's information
+      operationId: updateUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+            example:
+              name: John Updated
+              email: john.updated@example.com
+              address:
+                street: 123 Main St
+                city: Anytown
+                state: CA
+                postal_code: "12345"
+                country: USA
+      responses:
+        '200':
+          description: User updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: John Updated
+                email: john.updated@example.com
+                created_at: '2025-11-25T05:00:00+00:00'
+                updated_at: '2025-11-25T05:30:00+00:00'
+                address:
+                  street: 123 Main St
+                  city: Anytown
+                  state: CA
+                  postal_code: "12345"
+                  country: USA
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: User not found
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+    patch:
+      tags:
+        - Users
+      summary: Partially update a user
+      description: Update specific fields of an existing user
+      operationId: patchUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+            example:
+              name: John Patched
+      responses:
+        '200':
+          description: User updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+    delete:
+      tags:
+        - Users
+      summary: Delete a user
+      description: Permanently delete a user from the system
+      operationId: deleteUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: User deleted successfully
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: User not found
+
+components:
+  parameters:
+    UserId:
+      name: id
+      in: path
+      description: User ID
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+      example: 1
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique identifier for the user
+          example: 1
+        name:
+          type: string
+          description: Full name of the user
+          example: John Doe
+        email:
+          type: string
+          format: email
+          description: Email address of the user
+          example: john@example.com
+        created_at:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when the user was created
+          example: '2025-11-25T05:00:00+00:00'
+        updated_at:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when the user was last updated
+          example: '2025-11-25T05:00:00+00:00'
+        address:
+          type: object
+          properties:
+            street:
+              type: string
+              description: Street address
+              example: 123 Main St
+            city:
+              type: string
+              description: City
+              example: Anytown
+            state:
+              type: string
+              description: State
+              example: CA
+            postal_code:
+              type: string
+              description: Postal code
+              example: 12345
+            country:
+              type: string
+              description: Country
+              example: USA
+      required:
+        - id
+        - name
+        - email
+        - created_at
+        - updated_at
+
+    CreateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Full name of the user
+          minLength: 1
+          maxLength: 255
+          example: John Doe
+        email:
+          type: string
+          format: email
+          description: Email address of the user (must be unique)
+          maxLength: 255
+          example: john@example.com
+        password:
+          type: string
+          format: password
+          description: Password for the user account
+          minLength: 8
+          example: password123
+        address:
+          type: object
+          properties:
+            street:
+              type: string
+              description: Street address
+              example: 123 Main St
+            city:
+              type: string
+              description: City
+              example: Anytown
+            state:
+              type: string
+              description: State
+              example: CA
+            postal_code:
+              type: string
+              description: Postal code
+              example: 12345
+            country:
+              type: string
+              description: Country
+              example: USA
+
+      required:
+        - name
+        - email
+        - password
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Full name of the user
+          minLength: 1
+          maxLength: 255
+          example: John Updated
+        email:
+          type: string
+          format: email
+          description: Email address of the user (must be unique)
+          maxLength: 255
+          example: john.updated@example.com
+        password:
+          type: string
+          format: password
+          description: New password for the user account
+          minLength: 8
+          example: newpassword123
+        address:
+          type: object
+          properties:
+            street:
+              type: string
+              description: Street address
+              example: 123 Main St
+            city:
+              type: string
+              description: City
+              example: Anytown
+            state:
+              type: string
+              description: State
+              example: CA
+            postal_code:
+              type: string
+              description: Postal code
+              example: 12345
+            country:
+              type: string
+              description: Country
+              example: USA
+      required:
+        - name
+        - email
+        - password
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Error message
+          example: User not found
+      required:
+        - message
+
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+          description: General error message
+          example: The given data was invalid.
+        errors:
+          type: object
+          description: Field-specific validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            email:
+              - The email has already been taken.
+            password:
+              - The password must be at least 8 characters.
+      required:
+        - message
+        - errors
